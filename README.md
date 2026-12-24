@@ -11,7 +11,7 @@ Juego de dominó doble 6 (2 vs 2) con el sistema de reglas y puntuación autént
 
 ## Descargar APK para Android
 
-- **[Descargar ¡Capicú! PR v1.1.0 (Android arm64)](https://github.com/arnaldovallellanes-cyber/domino-boricua/raw/main/releases/capicu-pr-v1.1.0-arm64.apk)**
+- **[Descargar ¡Capicú! PR v1.2.0 (Android arm64)](https://github.com/arnaldovallellanes-cyber/domino-boricua/raw/main/releases/capicu-pr-v1.2.0-arm64.apk)**
   > Abre el enlace desde tu teléfono Android, descarga el archivo `.apk` y permite instalar apps de orígenes desconocidos cuando Android lo solicite.
 
 ---

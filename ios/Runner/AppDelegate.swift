@@ -41,8 +41,10 @@ import UIKit
           if let args = call.arguments as? [String: Any],
              let asset = args["asset"] as? String {
             let vol = Float((args["volume"] as? Double) ?? 1.0)
+            let rate = Float((args["rate"] as? Double) ?? 1.0)
             if let player = self.loadPlayer(asset: asset, registrar: registrar) {
               player.volume = vol
+              player.rate = max(0.5, min(2.0, rate))
               player.currentTime = 0
               player.play()
             }
@@ -67,6 +69,7 @@ import UIKit
     guard let player = try? AVAudioPlayer(contentsOf: url) else {
       return nil
     }
+    player.enableRate = true
     player.prepareToPlay()
     players[asset] = player
     return player

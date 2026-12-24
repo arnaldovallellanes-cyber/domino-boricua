@@ -4,49 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/domino_tile.dart';
 import '../theme/pr_theme.dart';
+import 'domino_board_layout.dart';
 import 'domino_tile_widget.dart';
-
-enum _Dir { east, south, west, north }
-
-class _TilePlacement {
-  const _TilePlacement({
-    required this.tile,
-    required this.cx,
-    required this.cy,
-    required this.width,
-    required this.height,
-    required this.isHorizontal,
-    required this.firstVal,
-    required this.secondVal,
-    required this.isLatest,
-  });
-
-  final PlacedTile tile;
-  final double cx;
-  final double cy;
-  final double width;
-  final double height;
-  final bool isHorizontal;
-  final int firstVal;
-  final int secondVal;
-  final bool isLatest;
-
-  double get left => cx - width / 2;
-  double get right => cx + width / 2;
-  double get top => cy - height / 2;
-  double get bottom => cy + height / 2;
-}
-
-class _TipSlot {
-  const _TipSlot({required this.cx, required this.cy});
-  final double cx;
-  final double cy;
-}
 
 /// Authentic Puerto Rican wooden domino table where the opening tile (6-6) sits
 /// at the center as a classic cross/spinner and both arms grow symmetrically
-/// outward (Left -> Up -> Right, Right -> Down -> Left), turning 90 degrees at
-/// the rails just like a real marquesina table!
+/// outward with guaranteed zero tile collisions.
 class DominoBoardWidget extends StatelessWidget {
   const DominoBoardWidget({
     super.key,
@@ -62,9 +25,6 @@ class DominoBoardWidget extends StatelessWidget {
   final bool leftMatchesSelected;
   final bool rightMatchesSelected;
   final void Function(BoardEnd end) onChooseEnd;
-
-  static const double _unit = 28.0;
-  static const double _gap = 2.0;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +51,6 @@ class DominoBoardWidget extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Subtle inner gold pinstripe + Puerto Rican star emblem on the felt
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(painter: _TableFeltPainter()),
@@ -105,8 +64,8 @@ class DominoBoardWidget extends StatelessWidget {
                 _buildEndsHeader(),
                 Expanded(
                   child: InteractiveViewer(
-                    minScale: 0.7,
-                    maxScale: 2.2,
+                    minScale: 0.65,
+                    maxScale: 2.4,
                     boundaryMargin: const EdgeInsets.all(24),
                     child: Center(
                       child: Padding(
@@ -214,7 +173,7 @@ class DominoBoardWidget extends StatelessWidget {
   }
 
   Widget _buildCrossCanvas() {
-    final layout = _computeCrossLayout();
+    final layout = DominoBoardLayout.compute(board);
     final placements = layout.placements;
 
     var minX = double.infinity;
@@ -264,7 +223,7 @@ class DominoBoardWidget extends StatelessWidget {
                   firstValue: p.firstVal,
                   secondValue: p.secondVal,
                   isHorizontal: p.isHorizontal,
-                  unitSize: _unit,
+                  unitSize: DominoBoardLayout.defaultUnit,
                   highlighted: p.isLatest,
                 ),
               ),
@@ -293,217 +252,6 @@ class DominoBoardWidget extends StatelessWidget {
       ),
     );
   }
-
-  /// Computes 2D coordinates centered on the opening tile (`moveIndex == 0`).
-  ///
-  /// Right arm: EAST -> turns SOUTH at rail -> turns WEST along bottom rail.
-  /// Left arm:  WEST -> turns NORTH at rail -> turns EAST along top rail.
-  /// Doubles always sit perpendicular to the arm, forming the classic PR cross!
-  ({
-    List<_TilePlacement> placements,
-    _TipSlot? leftTip,
-    _TipSlot? rightTip,
-  }) _computeCrossLayout() {
-    final latestMove = board.length - 1;
-    var rootIdx = board.indexWhere((t) => t.moveIndex == 0);
-    if (rootIdx < 0) rootIdx = board.length ~/ 2;
-
-    final root = board[rootIdx];
-    final rootHoriz = !root.isDouble;
-    final rootW = rootHoriz ? _unit * 2 : _unit;
-    final rootH = rootHoriz ? _unit : _unit * 2;
-
-    final rootPlacement = _TilePlacement(
-      tile: root,
-      cx: 0,
-      cy: 0,
-      width: rootW,
-      height: rootH,
-      isHorizontal: rootHoriz,
-      firstVal: root.leftValue,
-      secondVal: root.rightValue,
-      isLatest: root.moveIndex == latestMove,
-    );
-
-    final placements = <_TilePlacement>[rootPlacement];
-
-    // Rail boundaries around center (0,0) keep the cross balanced and compact.
-    const maxRightX = _unit * 5.2;
-    const maxLeftX = -_unit * 5.2;
-    const maxBottomY = _unit * 3.8;
-    const maxTopY = -_unit * 3.8;
-
-    // 1. RIGHT ARM (growing outward from rootIdx + 1 .. board.length - 1)
-    var prev = rootPlacement;
-    var dir = _Dir.east;
-    for (var i = rootIdx + 1; i < board.length; i++) {
-      final t = board[i];
-      if (dir == _Dir.east && prev.right > maxRightX) {
-        dir = _Dir.south;
-      } else if (dir == _Dir.south && prev.bottom > maxBottomY) {
-        dir = _Dir.west;
-      } else if (dir == _Dir.west && prev.left < maxLeftX) {
-        dir = _Dir.north;
-      }
-      final next = _placeAlongRightArm(
-        t,
-        prev: prev,
-        dir: dir,
-        isLatest: t.moveIndex == latestMove,
-      );
-      placements.add(next);
-      prev = next;
-    }
-    final rightTip = _tipOffset(prev, dir);
-
-    // 2. LEFT ARM (growing outward from rootIdx - 1 .. 0)
-    prev = rootPlacement;
-    dir = _Dir.west;
-    for (var i = rootIdx - 1; i >= 0; i--) {
-      final t = board[i];
-      if (dir == _Dir.west && prev.left < maxLeftX) {
-        dir = _Dir.north;
-      } else if (dir == _Dir.north && prev.top < maxTopY) {
-        dir = _Dir.east;
-      } else if (dir == _Dir.east && prev.right > maxRightX) {
-        dir = _Dir.south;
-      }
-      final next = _placeAlongLeftArm(
-        t,
-        prev: prev,
-        dir: dir,
-        isLatest: t.moveIndex == latestMove,
-      );
-      placements.add(next);
-      prev = next;
-    }
-    final leftTip = _tipOffset(prev, dir);
-
-    return (
-      placements: placements,
-      leftTip: leftTip,
-      rightTip: rightTip,
-    );
-  }
-
-  /// For right-arm tiles, [PlacedTile.leftValue] connects to [prev],
-  /// and [PlacedTile.rightValue] faces outward in [dir].
-  _TilePlacement _placeAlongRightArm(
-    PlacedTile t, {
-    required _TilePlacement prev,
-    required _Dir dir,
-    required bool isLatest,
-  }) {
-    final alongHoriz = dir == _Dir.east || dir == _Dir.west;
-    final isHoriz = t.isDouble ? !alongHoriz : alongHoriz;
-    final w = isHoriz ? _unit * 2 : _unit;
-    final h = isHoriz ? _unit : _unit * 2;
-
-    late final double cx;
-    late final double cy;
-    late final int first;
-    late final int second;
-
-    switch (dir) {
-      case _Dir.east:
-        cx = prev.right + _gap + w / 2;
-        cy = prev.cy;
-        first = t.leftValue;
-        second = t.rightValue;
-      case _Dir.south:
-        // Align right edge cleanly on corner turns from EAST -> SOUTH
-        cx = prev.isHorizontal ? (prev.right - w / 2) : prev.cx;
-        cy = prev.bottom + _gap + h / 2;
-        first = t.leftValue;
-        second = t.rightValue;
-      case _Dir.west:
-        cx = prev.left - _gap - w / 2;
-        cy = !prev.isHorizontal ? (prev.bottom - h / 2) : prev.cy;
-        first = t.rightValue;
-        second = t.leftValue;
-      case _Dir.north:
-        cx = prev.isHorizontal ? (prev.left + w / 2) : prev.cx;
-        cy = prev.top - _gap - h / 2;
-        first = t.rightValue;
-        second = t.leftValue;
-    }
-
-    return _TilePlacement(
-      tile: t,
-      cx: cx,
-      cy: cy,
-      width: w,
-      height: h,
-      isHorizontal: isHoriz,
-      firstVal: first,
-      secondVal: second,
-      isLatest: isLatest,
-    );
-  }
-
-  /// For left-arm tiles, [PlacedTile.rightValue] connects to [prev],
-  /// and [PlacedTile.leftValue] faces outward in [dir].
-  _TilePlacement _placeAlongLeftArm(
-    PlacedTile t, {
-    required _TilePlacement prev,
-    required _Dir dir,
-    required bool isLatest,
-  }) {
-    final alongHoriz = dir == _Dir.east || dir == _Dir.west;
-    final isHoriz = t.isDouble ? !alongHoriz : alongHoriz;
-    final w = isHoriz ? _unit * 2 : _unit;
-    final h = isHoriz ? _unit : _unit * 2;
-
-    late final double cx;
-    late final double cy;
-    late final int first;
-    late final int second;
-
-    switch (dir) {
-      case _Dir.west:
-        cx = prev.left - _gap - w / 2;
-        cy = prev.cy;
-        first = t.leftValue;
-        second = t.rightValue;
-      case _Dir.north:
-        // Align left edge cleanly on corner turns from WEST -> NORTH
-        cx = prev.isHorizontal ? (prev.left + w / 2) : prev.cx;
-        cy = prev.top - _gap - h / 2;
-        first = t.leftValue;
-        second = t.rightValue;
-      case _Dir.east:
-        cx = prev.right + _gap + w / 2;
-        cy = !prev.isHorizontal ? (prev.top + h / 2) : prev.cy;
-        first = t.rightValue;
-        second = t.leftValue;
-      case _Dir.south:
-        cx = prev.isHorizontal ? (prev.right - w / 2) : prev.cx;
-        cy = prev.bottom + _gap + h / 2;
-        first = t.rightValue;
-        second = t.leftValue;
-    }
-
-    return _TilePlacement(
-      tile: t,
-      cx: cx,
-      cy: cy,
-      width: w,
-      height: h,
-      isHorizontal: isHoriz,
-      firstVal: first,
-      secondVal: second,
-      isLatest: isLatest,
-    );
-  }
-
-  _TipSlot _tipOffset(_TilePlacement tip, _Dir dir) {
-    return switch (dir) {
-      _Dir.east => _TipSlot(cx: tip.right + 28, cy: tip.cy),
-      _Dir.west => _TipSlot(cx: tip.left - 28, cy: tip.cy),
-      _Dir.south => _TipSlot(cx: tip.cx, cy: tip.bottom + 24),
-      _Dir.north => _TipSlot(cx: tip.cx, cy: tip.top - 24),
-    };
-  }
 }
 
 class _TableFeltPainter extends CustomPainter {
@@ -520,7 +268,6 @@ class _TableFeltPainter extends CustomPainter {
       linePaint,
     );
 
-    // Subtle cross-axis table centerlines reminiscent of traditional PR domino tables
     final center = Offset(size.width / 2, size.height / 2);
     final crossPaint = Paint()
       ..color = PRTheme.goldAccent.withValues(alpha: 0.07)
@@ -535,7 +282,11 @@ class _TableFeltPainter extends CustomPainter {
       Offset(center.dx, center.dy + 54),
       crossPaint,
     );
-    canvas.drawCircle(center, 34, linePaint..color = PRTheme.goldAccent.withValues(alpha: 0.1));
+    canvas.drawCircle(
+      center,
+      34,
+      linePaint..color = PRTheme.goldAccent.withValues(alpha: 0.1),
+    );
   }
 
   @override

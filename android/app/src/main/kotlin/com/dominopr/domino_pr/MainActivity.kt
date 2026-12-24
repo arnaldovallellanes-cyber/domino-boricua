@@ -11,7 +11,7 @@ class MainActivity : FlutterActivity() {
     private var soundPool: SoundPool? = null
     private val soundIds = mutableMapOf<String, Int>()
     private val loadedIds = mutableSetOf<Int>()
-    private val pendingPlay = mutableMapOf<Int, Float>()
+    private val pendingPlay = mutableMapOf<Int, Pair<Float, Float>>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -22,15 +22,15 @@ class MainActivity : FlutterActivity() {
             .build()
 
         soundPool = SoundPool.Builder()
-            .setMaxStreams(6)
+            .setMaxStreams(8)
             .setAudioAttributes(attrs)
             .build()
             .apply {
                 setOnLoadCompleteListener { pool, sampleId, status ->
                     if (status == 0) {
                         loadedIds.add(sampleId)
-                        pendingPlay.remove(sampleId)?.let { vol ->
-                            pool.play(sampleId, vol, vol, 1, 0, 1.0f)
+                        pendingPlay.remove(sampleId)?.let { (vol, rate) ->
+                            pool.play(sampleId, vol, vol, 1, 0, rate)
                         }
                     }
                 }
@@ -49,8 +49,9 @@ class MainActivity : FlutterActivity() {
                     "play" -> {
                         val asset = call.argument<String>("asset")
                         val volume = (call.argument<Double>("volume") ?: 1.0).toFloat()
+                        val rate = (call.argument<Double>("rate") ?: 1.0).toFloat().coerceIn(0.5f, 2.0f)
                         if (asset != null) {
-                            playAsset(asset, volume)
+                            playAsset(asset, volume, rate)
                         }
                         result.success(null)
                     }
@@ -73,13 +74,13 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun playAsset(assetPath: String, volume: Float) {
+    private fun playAsset(assetPath: String, volume: Float, rate: Float) {
         val pool = soundPool ?: return
         val id = ensureLoaded(assetPath) ?: return
         if (loadedIds.contains(id)) {
-            pool.play(id, volume, volume, 1, 0, 1.0f)
+            pool.play(id, volume, volume, 1, 0, rate)
         } else {
-            pendingPlay[id] = volume
+            pendingPlay[id] = Pair(volume, rate)
         }
     }
 
