@@ -1,0 +1,22 @@
+workflows:
+  ios-capicu-pr:
+    name: "¡Capicú! PR — iOS Build"
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      flutter: "3.50.0"
+      xcode: latest
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Run tests
+        script: flutter test
+      - name: Build iOS unsigned IPA
+        script: |
+          flutter build ios --release --no-codesign
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa && zip -r -q CapicuPR-iOS-unsigned.ipa Payload
+    artifacts:
+      - build/ios/ipa/CapicuPR-iOS-unsigned.ipa
+      - build/ios/ipa/*.ipa

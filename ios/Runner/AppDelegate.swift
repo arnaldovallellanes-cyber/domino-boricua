@@ -138,10 +138,10 @@ import UIKit
     if largest > maxDim {
       let scale = maxDim / largest
       let newSize = CGSize(width: size.width * scale, height: size.height * scale)
-      UIGraphicsBeginImageContextWithOptions(newSize, true, 1.0)
-      image.draw(in: CGRect(origin: .zero, size: newSize))
-      scaledImage = UIGraphicsGetImageFromCurrentImageContext() ?? image
-      UIGraphicsEndImageContext()
+      let renderer = UIGraphicsImageRenderer(size: newSize)
+      scaledImage = renderer.image { _ in
+        image.draw(in: CGRect(origin: .zero, size: newSize))
+      }
     } else {
       scaledImage = image
     }
