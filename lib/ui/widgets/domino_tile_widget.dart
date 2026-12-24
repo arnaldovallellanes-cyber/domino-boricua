@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/theme_config.dart';
 import '../theme/pr_theme.dart';
 
-/// Crisp bone-ivory domino tile with authentic Double-6 pip geometry and a
-/// classic brass center spinner pin like Puerto Rican tournament sets.
+/// Crisp domino tile supporting custom tile themes (Marfil Clásico, Ébano y
+/// Oro, Nácar Boricua, Caoba Artesanal) with authentic spinner pin.
 class DominoTileWidget extends StatelessWidget {
   const DominoTileWidget({
     super.key,
@@ -14,6 +17,7 @@ class DominoTileWidget extends StatelessWidget {
     this.highlighted = false,
     this.selected = false,
     this.dimmed = false,
+    this.tileTheme,
     this.onTap,
   });
 
@@ -28,10 +32,12 @@ class DominoTileWidget extends StatelessWidget {
   final bool highlighted;
   final bool selected;
   final bool dimmed;
+  final TileThemeSpec? tileTheme;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final spec = tileTheme ?? TileThemeSpec.byId(TileThemeId.marfilClasico);
     final width = isHorizontal ? unitSize * 2 : unitSize;
     final height = isHorizontal ? unitSize : unitSize * 2;
     final radius = BorderRadius.circular(unitSize * 0.22);
@@ -41,7 +47,7 @@ class DominoTileWidget extends StatelessWidget {
         ? PRTheme.goldAccent
         : highlighted
             ? const Color(0xFF4ADE80)
-            : PRTheme.ivoryBorder;
+            : spec.borderColor;
 
     final tileBox = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
@@ -51,10 +57,10 @@ class DominoTileWidget extends StatelessWidget {
           ? Matrix4.translationValues(0, -10, 0)
           : Matrix4.identity(),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFFDF6), PRTheme.ivoryTile, Color(0xFFEFE6D2)],
+          colors: [spec.faceTop, spec.faceMid, spec.faceBottom],
         ),
         borderRadius: radius,
         border: Border.all(
@@ -79,36 +85,35 @@ class DominoTileWidget extends StatelessWidget {
             isHorizontal
                 ? Row(
                     children: [
-                      Expanded(child: _PipFace(value: firstValue)),
+                      Expanded(child: _PipFace(value: firstValue, spec: spec)),
                       Container(
                         width: 1.4,
                         margin: EdgeInsets.symmetric(vertical: unitSize * 0.14),
-                        color: const Color(0xFF8C7E68),
+                        color: spec.dividerColor,
                       ),
-                      Expanded(child: _PipFace(value: secondValue)),
+                      Expanded(child: _PipFace(value: secondValue, spec: spec)),
                     ],
                   )
                 : Column(
                     children: [
-                      Expanded(child: _PipFace(value: firstValue)),
+                      Expanded(child: _PipFace(value: firstValue, spec: spec)),
                       Container(
                         height: 1.4,
                         margin:
                             EdgeInsets.symmetric(horizontal: unitSize * 0.14),
-                        color: const Color(0xFF8C7E68),
+                        color: spec.dividerColor,
                       ),
-                      Expanded(child: _PipFace(value: secondValue)),
+                      Expanded(child: _PipFace(value: secondValue, spec: spec)),
                     ],
                   ),
-            // Authentic brass spinner pin at the center of the divider
             Container(
               width: pinSize,
               height: pinSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const RadialGradient(
-                  center: Alignment(-0.3, -0.3),
-                  colors: [Color(0xFFFFE699), Color(0xFFC89B2B), Color(0xFF7A5912)],
+                gradient: RadialGradient(
+                  center: const Alignment(-0.3, -0.3),
+                  colors: [spec.pinLight, spec.pinMid, spec.pinDark],
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -132,29 +137,39 @@ class DominoTileWidget extends StatelessWidget {
 }
 
 /// Face-down domino back shown on opponents' and partner's wooden racks.
+/// Supports both themed backs and custom gallery photo backs!
 class DominoBackMini extends StatelessWidget {
   const DominoBackMini({
     super.key,
     this.width = 14,
     this.height = 24,
+    this.tileTheme,
+    this.customPhotoPath,
   });
 
   final double width;
   final double height;
+  final TileThemeSpec? tileTheme;
+  final String? customPhotoPath;
 
   @override
   Widget build(BuildContext context) {
+    final spec = tileTheme ?? TileThemeSpec.byId(TileThemeId.marfilClasico);
+    final hasPhoto = customPhotoPath != null &&
+        customPhotoPath!.isNotEmpty &&
+        File(customPhotoPath!).existsSync();
+
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFAF3E0), Color(0xFFE5D8BC)],
+          colors: [spec.faceTop, spec.faceBottom],
         ),
         borderRadius: BorderRadius.circular(3.5),
-        border: Border.all(color: const Color(0xFFB5A482), width: 0.8),
+        border: Border.all(color: spec.borderColor, width: 0.8),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.35),
@@ -164,24 +179,34 @@ class DominoBackMini extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: Container(
-          width: width * 0.56,
-          height: height * 0.62,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [PRTheme.prBlue, Color(0xFF0A2463)],
-            ),
-          ),
-          child: Center(
-            child: Icon(
-              Icons.star,
-              size: (width < height ? width : height) * 0.42,
-              color: PRTheme.goldAccent,
-            ),
-          ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: hasPhoto
+              ? Image.file(
+                  File(customPhotoPath!),
+                  width: width * 0.72,
+                  height: height * 0.76,
+                  fit: BoxFit.cover,
+                )
+              : Container(
+                  width: width * 0.56,
+                  height: height * 0.62,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [spec.backPrimary, spec.backSecondary],
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.star,
+                      size: (width < height ? width : height) * 0.42,
+                      color: PRTheme.goldAccent,
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -189,24 +214,15 @@ class DominoBackMini extends StatelessWidget {
 }
 
 class _PipFace extends StatelessWidget {
-  const _PipFace({required this.value});
+  const _PipFace({required this.value, required this.spec});
 
   final int value;
-
-  Color get _pipColor => switch (value) {
-        1 => PRTheme.prRed,
-        2 => const Color(0xFF1D4ED8),
-        3 => const Color(0xFF15803D),
-        4 => const Color(0xFF8B2E12),
-        5 => const Color(0xFF6D28D9),
-        6 => PRTheme.pipInk,
-        _ => PRTheme.pipInk,
-      };
+  final TileThemeSpec spec;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _PipPainter(value: value, color: _pipColor),
+      painter: _PipPainter(value: value, color: spec.pipColorFor(value)),
       child: const SizedBox.expand(),
     );
   }

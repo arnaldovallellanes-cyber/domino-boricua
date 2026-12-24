@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/game_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../theme/pr_theme.dart';
 import 'game_screen.dart';
 import 'local_lobby_screen.dart';
 import 'rules_config_sheet.dart';
+import 'themes_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
@@ -19,6 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final TextEditingController _nameController;
 
   GameController get _ctrl => widget.controller;
+  ThemeController get _themes => ThemeController.instance;
 
   @override
   void initState() {
@@ -66,12 +69,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openThemes() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ThemesScreen(themeController: _themes),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _ctrl,
+      animation: Listenable.merge([_ctrl, _themes]),
       builder: (context, _) {
         final rules = _ctrl.rules;
+        final themeSel = _themes.selection;
 
         return Scaffold(
           body: Container(
@@ -95,6 +107,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildNameInput(),
                   const SizedBox(height: 12),
                   _buildRulesCard(rules),
+                  const SizedBox(height: 10),
+                  _buildThemesCard(
+                    tableName: themeSel.tableSpec.name,
+                    tileName: themeSel.tileSpec.name,
+                  ),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
@@ -363,6 +380,62 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Capicú +${rules.capicuBonus} · Chuchazo +${rules.chuchazoBonus} · Pase +${rules.paseCorridoBonus}',
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemesCard({
+    required String tableName,
+    required String tileName,
+  }) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: _openThemes,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: PRTheme.prBlue.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.palette_rounded,
+                  color: PRTheme.goldAccent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Temas de Mesa y Fichas',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$tableName · $tileName (o tu foto)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white60,
                         fontSize: 12,

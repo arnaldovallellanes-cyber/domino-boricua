@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'controllers/game_controller.dart';
+import 'controllers/theme_controller.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/theme/pr_theme.dart';
 
@@ -18,6 +19,12 @@ class DominoBoricuaApp extends StatefulWidget {
 
 class _DominoBoricuaAppState extends State<DominoBoricuaApp> {
   final GameController _controller = GameController();
+
+  @override
+  void initState() {
+    super.initState();
+    ThemeController.instance.loadSaved();
+  }
 
   @override
   void dispose() {

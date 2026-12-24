@@ -1,15 +1,16 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/domino_tile.dart';
+import '../../models/theme_config.dart';
 import '../theme/pr_theme.dart';
 import 'domino_board_layout.dart';
 import 'domino_tile_widget.dart';
 
-/// Authentic Puerto Rican wooden domino table where the opening tile (6-6) sits
-/// at the center as a classic cross/spinner and both arms grow symmetrically
-/// outward with guaranteed zero tile collisions.
+/// Authentic Puerto Rican wooden domino table supporting preset table themes
+/// AND custom user gallery photos, with guaranteed zero tile collisions.
 class DominoBoardWidget extends StatelessWidget {
   const DominoBoardWidget({
     super.key,
@@ -18,6 +19,7 @@ class DominoBoardWidget extends StatelessWidget {
     required this.leftMatchesSelected,
     required this.rightMatchesSelected,
     required this.onChooseEnd,
+    this.themeSelection = const AppThemeSelection(),
   });
 
   final List<PlacedTile> board;
@@ -25,20 +27,27 @@ class DominoBoardWidget extends StatelessWidget {
   final bool leftMatchesSelected;
   final bool rightMatchesSelected;
   final void Function(BoardEnd end) onChooseEnd;
+  final AppThemeSelection themeSelection;
 
   @override
   Widget build(BuildContext context) {
+    final tableSpec = themeSelection.tableSpec;
+    final useCustomPhoto = themeSelection.tableThemeId ==
+            TableThemeId.fotoPropia &&
+        themeSelection.hasCustomTablePhoto &&
+        File(themeSelection.customTablePhotoPath!).existsSync();
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: const RadialGradient(
+        gradient: RadialGradient(
           center: Alignment.center,
           radius: 0.92,
-          colors: [Color(0xFF177652), PRTheme.feltDeep, Color(0xFF0A3827)],
+          colors: [tableSpec.feltCenter, tableSpec.feltMid, tableSpec.feltEdge],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFF5A3724),
+          color: tableSpec.frameWood,
           width: 5,
         ),
         boxShadow: [
@@ -49,40 +58,60 @@ class DominoBoardWidget extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: _TableFeltPainter()),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Stack(
+          children: [
+            if (useCustomPhoto) ...[
+              Positioned.fill(
+                child: Image.file(
+                  File(themeSelection.customTablePhotoPath!),
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black.withValues(
+                    alpha: themeSelection.tablePhotoDim,
+                  ),
+                ),
+              ),
+            ],
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _TableFeltPainter(accentColor: tableSpec.accentLine),
+                ),
+              ),
             ),
-          ),
-          if (board.isEmpty)
-            _buildEmptyTable()
-          else
-            Column(
-              children: [
-                _buildEndsHeader(),
-                Expanded(
-                  child: InteractiveViewer(
-                    minScale: 0.65,
-                    maxScale: 2.4,
-                    boundaryMargin: const EdgeInsets.all(24),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: _buildCrossCanvas(),
+            if (board.isEmpty)
+              _buildEmptyTable(tableSpec)
+            else
+              Column(
+                children: [
+                  _buildEndsHeader(),
+                  Expanded(
+                    child: InteractiveViewer(
+                      minScale: 0.65,
+                      maxScale: 2.4,
+                      boundaryMargin: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: _buildCrossCanvas(),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-        ],
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildEmptyTable() {
+  Widget _buildEmptyTable(TableThemeSpec tableSpec) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -92,33 +121,35 @@ class DominoBoardWidget extends StatelessWidget {
             height: 58,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.black.withValues(alpha: 0.22),
+              color: Colors.black.withValues(alpha: 0.28),
               border: Border.all(
-                color: PRTheme.goldAccent.withValues(alpha: 0.45),
+                color: tableSpec.accentLine.withValues(alpha: 0.55),
                 width: 1.5,
               ),
             ),
             child: Icon(
               Icons.star_rounded,
               size: 32,
-              color: PRTheme.goldAccent.withValues(alpha: 0.8),
+              color: tableSpec.accentLine.withValues(alpha: 0.9),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             'Mesa lista pa\' tirar',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: Colors.white.withValues(alpha: 0.94),
               fontSize: 16,
               fontWeight: FontWeight.w800,
+              shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'La doble seis va al centro en cruz',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.68),
+              color: Colors.white.withValues(alpha: 0.78),
               fontSize: 12,
+              shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
             ),
           ),
         ],
@@ -146,13 +177,13 @@ class DominoBoardWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.28),
+              color: Colors.black.withValues(alpha: 0.42),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               '${board.length}/28',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.78),
+                color: Colors.white.withValues(alpha: 0.88),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -175,6 +206,7 @@ class DominoBoardWidget extends StatelessWidget {
   Widget _buildCrossCanvas() {
     final layout = DominoBoardLayout.compute(board);
     final placements = layout.placements;
+    final tileSpec = themeSelection.tileSpec;
 
     var minX = double.infinity;
     var maxX = double.negativeInfinity;
@@ -225,6 +257,7 @@ class DominoBoardWidget extends StatelessWidget {
                   isHorizontal: p.isHorizontal,
                   unitSize: DominoBoardLayout.defaultUnit,
                   highlighted: p.isLatest,
+                  tileTheme: tileSpec,
                 ),
               ),
             if (canChooseEnds && leftMatchesSelected && layout.leftTip != null)
@@ -255,22 +288,26 @@ class DominoBoardWidget extends StatelessWidget {
 }
 
 class _TableFeltPainter extends CustomPainter {
+  const _TableFeltPainter({required this.accentColor});
+
+  final Color accentColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final insetRect = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
     final linePaint = Paint()
-      ..color = PRTheme.goldAccent.withValues(alpha: 0.16)
+      ..color = accentColor.withValues(alpha: 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
     canvas.drawRRect(
-      RRect.fromRectAndRadius(insetRect, const Radius.circular(14)),
+      RRect.fromRectAndRadius(insetRect, const Radius.circular(12)),
       linePaint,
     );
 
     final center = Offset(size.width / 2, size.height / 2);
     final crossPaint = Paint()
-      ..color = PRTheme.goldAccent.withValues(alpha: 0.07)
+      ..color = accentColor.withValues(alpha: 0.08)
       ..strokeWidth = 1.0;
     canvas.drawLine(
       Offset(center.dx - 54, center.dy),
@@ -285,12 +322,13 @@ class _TableFeltPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       34,
-      linePaint..color = PRTheme.goldAccent.withValues(alpha: 0.1),
+      linePaint..color = accentColor.withValues(alpha: 0.12),
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TableFeltPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }
 
 class _EndTargetChip extends StatelessWidget {
@@ -316,11 +354,11 @@ class _EndTargetChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: active
               ? PRTheme.goldAccent
-              : Colors.black.withValues(alpha: 0.36),
+              : Colors.black.withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color:
-                active ? Colors.white : Colors.white.withValues(alpha: 0.22),
+                active ? Colors.white : Colors.white.withValues(alpha: 0.25),
           ),
         ),
         child: Row(

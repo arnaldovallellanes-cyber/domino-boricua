@@ -4,14 +4,14 @@
   <img src="assets/images/logo_capicu_pr.png" width="140" alt="¡Capicú! PR Logo" />
 </p>
 
-Juego de dominó doble 6 (2 vs 2) con el sistema de reglas y puntuación auténtico de Puerto Rico, mesa en cruz con racks de madera en los 4 lados, efectos de sonido reales (golpe de ficha en madera, *fregar las fichas*, *toc-toc* al pasar, fanfarrias de Capicú/Chuchazo y Tranque), diseñado en **Flutter** para jugar:
+Juego de dominó doble 6 (2 vs 2) con el sistema de reglas y puntuación auténtico de Puerto Rico, mesa en cruz con racks de madera en los 4 lados, **temas personalizables de mesa y fichas (incluyendo fotos desde tu galería)**, y efectos de sonido acústicos reales, diseñado en **Flutter** para jugar:
 
 1. **Solo Offline (vs Bots inteligentes)** — Sin internet.
 2. **Multijugador Local (Android ↔ iPhone)** — Conecta hasta 4 teléfonos usando el mismo Wi-Fi o el Hotspot de un celular, **sin servidores externos ni internet**. Si son 2 o 3 personas, los bots llenan los asientos vacíos automáticamente.
 
 ## Descargar APK para Android
 
-- **[Descargar ¡Capicú! PR v1.2.0 (Android arm64)](https://github.com/arnaldovallellanes-cyber/domino-boricua/raw/main/releases/capicu-pr-v1.2.0-arm64.apk)**
+- **[Descargar ¡Capicú! PR v1.3.0 (Android arm64)](https://github.com/arnaldovallellanes-cyber/domino-boricua/raw/main/releases/capicu-pr-v1.3.0-arm64.apk)**
   > Abre el enlace desde tu teléfono Android, descarga el archivo `.apk` y permite instalar apps de orígenes desconocidos cuando Android lo solicite.
 
 ---
