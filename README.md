@@ -5,6 +5,11 @@ Juego de dominó doble 6 (2 vs 2) con el sistema de reglas y puntuación autént
 1. **Solo Offline (vs Bots inteligentes)** — Sin internet.
 2. **Multijugador Local (Android ↔ iPhone)** — Conecta hasta 4 teléfonos usando el mismo Wi-Fi o el Hotspot de un celular, **sin servidores externos ni internet**. Si son 2 o 3 personas, los bots llenan los asientos vacíos automáticamente.
 
+## Descargar APK para Android
+
+- **[Descargar Dominó Boricua v1.0.0 (Android arm64, 17.6 MB)](https://github.com/arnaldovallellanes-cyber/domino-boricua/raw/main/releases/domino-boricua-v1.0.0-arm64.apk)**
+  > Abre el enlace desde tu teléfono Android, descarga el archivo `.apk` y permite instalar apps de orígenes desconocidos cuando Android lo solicite.
+
 ---
 
 ## Sistema de puntos estilo Puerto Rico
