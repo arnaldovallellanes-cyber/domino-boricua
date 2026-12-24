@@ -28,7 +28,7 @@ class _DominoBoricuaAppState extends State<DominoBoricuaApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Dominó Boricua',
+      title: '¡Capicú! PR — Dominó de Marquesina',
       debugShowCheckedModeBanner: false,
       theme: PRTheme.buildTheme(),
       home: HomeScreen(controller: _controller),

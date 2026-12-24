@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../audio/sfx_manager.dart';
 import '../engine/domino_bot.dart';
 import '../engine/pr_domino_engine.dart';
 import '../models/domino_tile.dart';
@@ -21,16 +22,21 @@ enum SessionMode {
 }
 
 /// Unified controller driving Solo Offline, Local Wi-Fi/Hotspot Host, and
-/// Local Wi-Fi/Hotspot Client (Android <-> iPhone).
+/// Local Wi-Fi/Hotspot Client (Android <-> iPhone), plus real domino SFX.
 class GameController extends ChangeNotifier {
   GameController({
     PRDominoEngine? engine,
     DominoBot? bot,
+    SfxManager? sfx,
   })  : _engine = engine ?? PRDominoEngine(),
-        _bot = bot ?? const DominoBot();
+        _bot = bot ?? const DominoBot(),
+        _sfx = sfx ?? SfxManager.instance {
+    _sfx.preloadAll();
+  }
 
   final PRDominoEngine _engine;
   final DominoBot _bot;
+  final SfxManager _sfx;
 
   LocalHostServer? _hostServer;
   LocalDominoClient? _client;
@@ -69,6 +75,7 @@ class GameController extends ChangeNotifier {
   String? get statusError => _statusError;
   bool get isConnecting => _isConnecting;
   DominoTile? get selectedTile => _selectedTile;
+  bool get isMuted => _sfx.muted;
 
   bool get isHost => _mode == SessionMode.localHost;
   bool get isClient => _mode == SessionMode.localClient;
@@ -100,6 +107,11 @@ class GameController extends ChangeNotifier {
     return _engine.canPlayOnBothEnds(s, tile);
   }
 
+  void toggleMute() {
+    _sfx.toggleMute();
+    notifyListeners();
+  }
+
   void setPlayerName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -125,6 +137,79 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Applies a state update and triggers authentic Puerto Rican domino SFX
+  /// for both local and LAN-synced transitions.
+  void _applyState(DominoGameState next) {
+    final prev = _state;
+    _state = next;
+    if (!isMyTurn) {
+      _selectedTile = null;
+    }
+    _triggerSfxForTransition(prev, next);
+    notifyListeners();
+  }
+
+  void _triggerSfxForTransition(DominoGameState? prev, DominoGameState next) {
+    if (next.phase == MatchPhase.lobby) return;
+
+    // Fresh hand dealt -> classic "fregar las fichas" wash sound!
+    if (prev == null ||
+        prev.phase == MatchPhase.lobby ||
+        next.handNumber > prev.handNumber ||
+        (prev.phase != MatchPhase.playing && next.phase == MatchPhase.playing)) {
+      _sfx.play(DominoSfx.shuffle, volume: 0.9);
+      return;
+    }
+
+    // Match won!
+    if (next.phase == MatchPhase.matchFinished &&
+        prev.phase != MatchPhase.matchFinished) {
+      _sfx.play(DominoSfx.victory, volume: 1.0);
+      return;
+    }
+
+    // Hand finished -> Capicú / Chuchazo / Tranque / Hard Slam!
+    if (next.phase == MatchPhase.handFinished &&
+        prev.phase != MatchPhase.handFinished) {
+      final finish = next.lastHandSummary?.finishType;
+      if (finish == HandFinishType.capicu || finish == HandFinishType.chuchazo) {
+        _sfx.play(DominoSfx.capicuFanfare, volume: 1.0);
+      } else if (finish == HandFinishType.tranque ||
+          finish == HandFinishType.tranqueTie) {
+        _sfx.play(DominoSfx.tranque, volume: 1.0);
+      } else {
+        _sfx.play(DominoSfx.tileSlam, volume: 1.0);
+      }
+      return;
+    }
+
+    // Pase Corrido / Primer Pase live highlight
+    final eventTitle = next.lastEvent?.title ?? '';
+    if (next.lastEvent?.id != prev.lastEvent?.id) {
+      if (eventTitle.contains('PASE CORRIDO')) {
+        _sfx.play(DominoSfx.capicuFanfare, volume: 0.95);
+        return;
+      }
+      if (eventTitle.contains('PRIMER PASE') || eventTitle.contains('¡PASO!')) {
+        _sfx.play(DominoSfx.knockPass, volume: 0.95);
+        return;
+      }
+    }
+
+    // New tile placed on the table
+    if (next.moveCount > prev.moveCount && next.board.isNotEmpty) {
+      final latestTile = next.board.reduce(
+        (a, b) => a.moveIndex >= b.moveIndex ? a : b,
+      );
+      final isHardSlam =
+          latestTile.isDouble || latestTile.playedBySeat == _mySeat;
+      _sfx.play(
+        isHardSlam ? DominoSfx.tileSlam : DominoSfx.tileTap,
+        volume: isHardSlam ? 0.95 : 0.78,
+      );
+    }
+  }
+
   /// Starts an immediate offline 2v2 match against 3 bots.
   Future<void> startSoloMatch() async {
     await leaveSession();
@@ -135,8 +220,7 @@ class GameController extends ChangeNotifier {
       rules: _rules,
       hostName: _playerName,
     );
-    _state = _engine.startNewMatch(lobby);
-    notifyListeners();
+    _applyState(_engine.startNewMatch(lobby));
     _scheduleSoloBotIfNeeded();
   }
 
@@ -161,13 +245,7 @@ class GameController extends ChangeNotifier {
       _hostPort = server.port;
       _state = server.hostViewState;
 
-      _hostSub = server.hostStateStream.listen((newState) {
-        _state = newState;
-        if (!isMyTurn) {
-          _selectedTile = null;
-        }
-        notifyListeners();
-      });
+      _hostSub = server.hostStateStream.listen(_applyState);
     } catch (e) {
       _statusError = 'No se pudo iniciar la mesa local: $e';
       _mode = SessionMode.none;
@@ -227,13 +305,7 @@ class GameController extends ChangeNotifier {
         notifyListeners();
       });
 
-      _clientStateSub = client.stateStream.listen((newState) {
-        _state = newState;
-        if (!isMyTurn) {
-          _selectedTile = null;
-        }
-        notifyListeners();
-      });
+      _clientStateSub = client.stateStream.listen(_applyState);
 
       _clientErrorSub = client.errorStream.listen((msg) {
         _statusError = msg;
@@ -280,26 +352,26 @@ class GameController extends ChangeNotifier {
     if (_mode == SessionMode.localHost) {
       _hostServer?.startMatch();
     } else if (_mode == SessionMode.solo && _state != null) {
-      _state = _engine.startNewMatch(_state!);
-      notifyListeners();
+      _applyState(_engine.startNewMatch(_state!));
       _scheduleSoloBotIfNeeded();
     }
   }
 
   void playTile(DominoTile tile, BoardEnd end) {
     if (!isMyTurn) return;
-    HapticFeedback.mediumImpact();
+    HapticFeedback.heavyImpact();
     _selectedTile = null;
 
     if (_mode == SessionMode.solo && _state != null) {
       try {
-        _state = _engine.playTile(
-          _state!,
-          seatIndex: _mySeat,
-          tile: tile,
-          end: end,
+        _applyState(
+          _engine.playTile(
+            _state!,
+            seatIndex: _mySeat,
+            tile: tile,
+            end: end,
+          ),
         );
-        notifyListeners();
         _scheduleSoloBotIfNeeded();
       } catch (e) {
         _statusError = e.toString();
@@ -333,7 +405,6 @@ class GameController extends ChangeNotifier {
       return;
     }
 
-    // Tile matches two distinct open ends: let player choose Left vs Right!
     if (_selectedTile == tile) {
       _selectedTile = null;
     } else {
@@ -345,12 +416,11 @@ class GameController extends ChangeNotifier {
 
   void passTurn() {
     if (!isMyTurn || myLegalMoves.isNotEmpty) return;
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     _selectedTile = null;
 
     if (_mode == SessionMode.solo && _state != null) {
-      _state = _engine.passTurn(_state!, seatIndex: _mySeat);
-      notifyListeners();
+      _applyState(_engine.passTurn(_state!, seatIndex: _mySeat));
       _scheduleSoloBotIfNeeded();
     } else if (_mode == SessionMode.localHost) {
       _hostServer?.hostPassTurn();
@@ -365,11 +435,10 @@ class GameController extends ChangeNotifier {
 
     if (_mode == SessionMode.solo) {
       if (_state!.phase == MatchPhase.matchFinished) {
-        _state = _engine.startNewMatch(_state!);
+        _applyState(_engine.startNewMatch(_state!));
       } else {
-        _state = _engine.dealNextHand(_state!);
+        _applyState(_engine.dealNextHand(_state!));
       }
-      notifyListeners();
       _scheduleSoloBotIfNeeded();
     } else if (_mode == SessionMode.localHost) {
       if (_state!.phase == MatchPhase.matchFinished) {
@@ -385,7 +454,9 @@ class GameController extends ChangeNotifier {
   void _scheduleSoloBotIfNeeded() {
     _soloBotTimer?.cancel();
     final s = _state;
-    if (_mode != SessionMode.solo || s == null || s.phase != MatchPhase.playing) {
+    if (_mode != SessionMode.solo ||
+        s == null ||
+        s.phase != MatchPhase.playing) {
       return;
     }
     final turnSeat = s.currentTurnSeat;
@@ -402,16 +473,17 @@ class GameController extends ChangeNotifier {
 
       final move = _bot.chooseMove(_engine, current, turnSeat);
       if (move != null) {
-        _state = _engine.playTile(
-          current,
-          seatIndex: turnSeat,
-          tile: move.tile,
-          end: move.end,
+        _applyState(
+          _engine.playTile(
+            current,
+            seatIndex: turnSeat,
+            tile: move.tile,
+            end: move.end,
+          ),
         );
       } else {
-        _state = _engine.passTurn(current, seatIndex: turnSeat);
+        _applyState(_engine.passTurn(current, seatIndex: turnSeat));
       }
-      notifyListeners();
       _scheduleSoloBotIfNeeded();
     });
   }

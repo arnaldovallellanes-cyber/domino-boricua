@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/pr_theme.dart';
 
-/// Crisp bone-ivory domino tile with authentic Double-6 pip geometry.
+/// Crisp bone-ivory domino tile with authentic Double-6 pip geometry and a
+/// classic brass center spinner pin like Puerto Rican tournament sets.
 class DominoTileWidget extends StatelessWidget {
   const DominoTileWidget({
     super.key,
@@ -33,7 +34,8 @@ class DominoTileWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = isHorizontal ? unitSize * 2 : unitSize;
     final height = isHorizontal ? unitSize : unitSize * 2;
-    final radius = BorderRadius.circular(unitSize * 0.2);
+    final radius = BorderRadius.circular(unitSize * 0.22);
+    final pinSize = (unitSize * 0.14).clamp(3.0, 6.0);
 
     final borderColor = selected
         ? PRTheme.goldAccent
@@ -46,50 +48,78 @@ class DominoTileWidget extends StatelessWidget {
       width: width,
       height: height,
       transform: selected
-          ? Matrix4.translationValues(0, -8, 0)
+          ? Matrix4.translationValues(0, -10, 0)
           : Matrix4.identity(),
       decoration: BoxDecoration(
-        color: PRTheme.ivoryTile,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFFDF6), PRTheme.ivoryTile, Color(0xFFEFE6D2)],
+        ),
         borderRadius: radius,
         border: Border.all(
           color: borderColor,
-          width: selected ? 2.6 : (highlighted ? 2.0 : 1.2),
+          width: selected ? 2.6 : (highlighted ? 2.0 : 1.15),
         ),
         boxShadow: [
           BoxShadow(
             color: selected
-                ? PRTheme.goldAccent.withValues(alpha: 0.45)
-                : Colors.black.withValues(alpha: 0.42),
-            blurRadius: selected ? 10 : 4,
-            offset: const Offset(0, 2),
+                ? PRTheme.goldAccent.withValues(alpha: 0.5)
+                : Colors.black.withValues(alpha: 0.48),
+            blurRadius: selected ? 10 : 4.5,
+            offset: const Offset(0, 2.5),
           ),
         ],
       ),
       child: Opacity(
         opacity: dimmed ? 0.45 : 1.0,
-        child: isHorizontal
-            ? Row(
-                children: [
-                  Expanded(child: _PipFace(value: firstValue)),
-                  Container(
-                    width: 1.5,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: const Color(0xFF9E927E),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            isHorizontal
+                ? Row(
+                    children: [
+                      Expanded(child: _PipFace(value: firstValue)),
+                      Container(
+                        width: 1.4,
+                        margin: EdgeInsets.symmetric(vertical: unitSize * 0.14),
+                        color: const Color(0xFF8C7E68),
+                      ),
+                      Expanded(child: _PipFace(value: secondValue)),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      Expanded(child: _PipFace(value: firstValue)),
+                      Container(
+                        height: 1.4,
+                        margin:
+                            EdgeInsets.symmetric(horizontal: unitSize * 0.14),
+                        color: const Color(0xFF8C7E68),
+                      ),
+                      Expanded(child: _PipFace(value: secondValue)),
+                    ],
                   ),
-                  Expanded(child: _PipFace(value: secondValue)),
-                ],
-              )
-            : Column(
-                children: [
-                  Expanded(child: _PipFace(value: firstValue)),
-                  Container(
-                    height: 1.5,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    color: const Color(0xFF9E927E),
+            // Authentic brass spinner pin at the center of the divider
+            Container(
+              width: pinSize,
+              height: pinSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const RadialGradient(
+                  center: Alignment(-0.3, -0.3),
+                  colors: [Color(0xFFFFE699), Color(0xFFC89B2B), Color(0xFF7A5912)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 1,
                   ),
-                  Expanded(child: _PipFace(value: secondValue)),
                 ],
               ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -101,9 +131,13 @@ class DominoTileWidget extends StatelessWidget {
   }
 }
 
-/// Face-down domino back shown for opponents/partner tile counts.
+/// Face-down domino back shown on opponents' and partner's wooden racks.
 class DominoBackMini extends StatelessWidget {
-  const DominoBackMini({super.key, this.width = 14, this.height = 24});
+  const DominoBackMini({
+    super.key,
+    this.width = 14,
+    this.height = 24,
+  });
 
   final double width;
   final double height;
@@ -117,16 +151,37 @@ class DominoBackMini extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1D4ED8), Color(0xFF102A6B)],
+          colors: [Color(0xFFFAF3E0), Color(0xFFE5D8BC)],
         ),
         borderRadius: BorderRadius.circular(3.5),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 0.8),
+        border: Border.all(color: const Color(0xFFB5A482), width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Center(
-        child: Icon(
-          Icons.star,
-          size: width * 0.55,
-          color: PRTheme.goldAccent.withValues(alpha: 0.85),
+        child: Container(
+          width: width * 0.56,
+          height: height * 0.62,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(2),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [PRTheme.prBlue, Color(0xFF0A2463)],
+            ),
+          ),
+          child: Center(
+            child: Icon(
+              Icons.star,
+              size: (width < height ? width : height) * 0.42,
+              color: PRTheme.goldAccent,
+            ),
+          ),
         ),
       ),
     );
@@ -142,7 +197,7 @@ class _PipFace extends StatelessWidget {
         1 => PRTheme.prRed,
         2 => const Color(0xFF1D4ED8),
         3 => const Color(0xFF15803D),
-        4 => const Color(0xFF7C2D12),
+        4 => const Color(0xFF8B2E12),
         5 => const Color(0xFF6D28D9),
         6 => PRTheme.pipInk,
         _ => PRTheme.pipInk,
@@ -199,7 +254,7 @@ class _PipPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..isAntiAlias = true;
-    final radius = size.shortestSide * 0.115;
+    final radius = size.shortestSide * 0.118;
 
     for (final p in pips) {
       canvas.drawCircle(

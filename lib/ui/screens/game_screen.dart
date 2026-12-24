@@ -8,8 +8,8 @@ import '../widgets/domino_board_widget.dart';
 import '../widgets/domino_tile_widget.dart';
 import '../widgets/scoreboard_sheet.dart';
 
-/// Full playable Puerto Rican Dominoes table with player-relative perspective
-/// (you always sit at the bottom, your partner at top, play runs counter-clockwise).
+/// Full playable Puerto Rican Dominoes table with 4-way wooden cross seating
+/// (you at Sur, partner at Norte, rivals at Oeste & Este, counter-clockwise play).
 class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
@@ -89,15 +89,14 @@ class _GameScreenState extends State<GameScreen> {
 
           final myTeam = teamForSeat(bottomSeatIdx);
           final selected = _ctrl.selectedTile;
-          final canChooseEnds = selected != null &&
-              _ctrl.isMyTurn &&
-              state.board.isNotEmpty;
-          final leftMatches =
-              canChooseEnds && selected.matches(state.leftEnd!);
+          final canChooseEnds =
+              selected != null && _ctrl.isMyTurn && state.board.isNotEmpty;
+          final leftMatches = canChooseEnds && selected.matches(state.leftEnd!);
           final rightMatches =
               canChooseEnds && selected.matches(state.rightEnd!);
 
           return Scaffold(
+            backgroundColor: PRTheme.woodDark,
             body: SafeArea(
               child: Stack(
                 children: [
@@ -107,30 +106,33 @@ class _GameScreenState extends State<GameScreen> {
                         state: state,
                         myTeam: myTeam,
                         roomCode: _ctrl.roomCode,
+                        isMuted: _ctrl.isMuted,
                         onBack: _confirmLeave,
+                        onToggleMute: _ctrl.toggleMute,
                         onOpenLibreta: () => _openLibreta(state),
                       ),
                       if (state.lastEvent != null)
                         _EventTicker(event: state.lastEvent!),
-                      const SizedBox(height: 4),
-                      _SeatBadge(
+                      const SizedBox(height: 5),
+                      // NORTH (Partner) wooden rack
+                      _PartnerRackBanner(
                         seat: state.seats[topSeatIdx],
                         isTurn: state.phase == MatchPhase.playing &&
                             state.currentTurnSeat == topSeatIdx,
-                        isPartner: true,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
+                      // WEST + CENTER CROSS TABLE + EAST
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: Row(
                             children: [
-                              _SideSeatColumn(
+                              _SideWoodenRack(
                                 seat: state.seats[leftSeatIdx],
                                 isTurn: state.phase == MatchPhase.playing &&
                                     state.currentTurnSeat == leftSeatIdx,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                               Expanded(
                                 child: DominoBoardWidget(
                                   board: state.board,
@@ -144,8 +146,8 @@ class _GameScreenState extends State<GameScreen> {
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              _SideSeatColumn(
+                              const SizedBox(width: 5),
+                              _SideWoodenRack(
                                 seat: state.seats[rightSeatIdx],
                                 isTurn: state.phase == MatchPhase.playing &&
                                     state.currentTurnSeat == rightSeatIdx,
@@ -154,7 +156,7 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       if (canChooseEnds)
                         _SideChoiceBar(
                           tile: selected,
@@ -163,6 +165,7 @@ class _GameScreenState extends State<GameScreen> {
                           onChoose: (end) => _ctrl.playTile(selected, end),
                           onCancel: () => _ctrl.selectTile(null),
                         ),
+                      // SOUTH (Your mahogany domino rack)
                       _PlayerHandDock(
                         controller: _ctrl,
                         state: state,
@@ -194,14 +197,18 @@ class _TopScoreBar extends StatelessWidget {
     required this.state,
     required this.myTeam,
     required this.roomCode,
+    required this.isMuted,
     required this.onBack,
+    required this.onToggleMute,
     required this.onOpenLibreta,
   });
 
   final DominoGameState state;
   final int myTeam;
   final String? roomCode;
+  final bool isMuted;
   final VoidCallback onBack;
+  final VoidCallback onToggleMute;
   final VoidCallback onOpenLibreta;
 
   @override
@@ -211,7 +218,7 @@ class _TopScoreBar extends StatelessWidget {
     final oppScore = state.scoreForTeam(myTeam == 0 ? 1 : 0);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: const BoxDecoration(
         color: Color(0xFF0C1C33),
         border: Border(bottom: BorderSide(color: Colors.white10)),
@@ -228,7 +235,7 @@ class _TopScoreBar extends StatelessWidget {
               onTap: onOpenLibreta,
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(14),
@@ -275,12 +282,22 @@ class _TopScoreBar extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: isMuted ? 'Activar sonido' : 'Silenciar sonido',
+            onPressed: onToggleMute,
+            icon: Icon(
+              isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+              color: isMuted ? Colors.white38 : PRTheme.goldAccent,
+              size: 21,
+            ),
+            visualDensity: VisualDensity.compact,
+          ),
+          IconButton(
             tooltip: 'La Libreta',
             onPressed: onOpenLibreta,
             icon: const Icon(
               Icons.menu_book_rounded,
               color: PRTheme.goldAccent,
-              size: 22,
+              size: 21,
             ),
             visualDensity: VisualDensity.compact,
           ),
@@ -311,7 +328,7 @@ class _ScorePill extends StatelessWidget {
           height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 5),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -351,16 +368,16 @@ class _EventTicker extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       color: event.isHighlight
-          ? PRTheme.goldAccent.withValues(alpha: 0.22)
-          : Colors.white.withValues(alpha: 0.04),
+          ? PRTheme.goldAccent.withValues(alpha: 0.24)
+          : Colors.black.withValues(alpha: 0.35),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (event.isHighlight)
             const Padding(
               padding: EdgeInsets.only(right: 6),
-              child: Icon(Icons.auto_awesome,
-                  size: 15, color: PRTheme.goldAccent),
+              child:
+                  Icon(Icons.auto_awesome, size: 15, color: PRTheme.goldAccent),
             ),
           Flexible(
             child: Text(
@@ -381,16 +398,14 @@ class _EventTicker extends StatelessWidget {
   }
 }
 
-class _SeatBadge extends StatelessWidget {
-  const _SeatBadge({
+class _PartnerRackBanner extends StatelessWidget {
+  const _PartnerRackBanner({
     required this.seat,
     required this.isTurn,
-    this.isPartner = false,
   });
 
   final PlayerSeat seat;
   final bool isTurn;
-  final bool isPartner;
 
   @override
   Widget build(BuildContext context) {
@@ -398,36 +413,33 @@ class _SeatBadge extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
-        color: isTurn
-            ? PRTheme.goldAccent.withValues(alpha: 0.2)
-            : Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF3E261A), Color(0xFF563525), Color(0xFF3E261A)],
+        ),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isTurn ? PRTheme.goldAccent : Colors.white12,
-          width: isTurn ? 1.6 : 1,
+          color: isTurn ? PRTheme.goldAccent : const Color(0xFF7B4E36),
+          width: isTurn ? 2 : 1,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isPartner ? Icons.handshake_rounded : Icons.person,
-            size: 15,
-            color: isPartner ? const Color(0xFF60A5FA) : Colors.white70,
-          ),
+          const Icon(Icons.handshake_rounded,
+              size: 15, color: Color(0xFF60A5FA)),
           const SizedBox(width: 6),
           Text(
-            isPartner ? '${seat.name} (Pareja)' : seat.name,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+            '${seat.name} (Pareja)',
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < seat.tileCount.clamp(0, 7); i++)
                 const Padding(
-                  padding: EdgeInsets.only(left: 2),
-                  child: DominoBackMini(width: 10, height: 16),
+                  padding: EdgeInsets.only(left: 2.5),
+                  child: DominoBackMini(width: 11, height: 18),
                 ),
             ],
           ),
@@ -437,8 +449,8 @@ class _SeatBadge extends StatelessWidget {
   }
 }
 
-class _SideSeatColumn extends StatelessWidget {
-  const _SideSeatColumn({required this.seat, required this.isTurn});
+class _SideWoodenRack extends StatelessWidget {
+  const _SideWoodenRack({required this.seat, required this.isTurn});
 
   final PlayerSeat seat;
   final bool isTurn;
@@ -450,13 +462,15 @@ class _SideSeatColumn extends StatelessWidget {
       width: 44,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
       decoration: BoxDecoration(
-        color: isTurn
-            ? PRTheme.goldAccent.withValues(alpha: 0.2)
-            : Colors.white.withValues(alpha: 0.05),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF3C2418), Color(0xFF543322), Color(0xFF3C2418)],
+        ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isTurn ? PRTheme.goldAccent : Colors.white12,
-          width: isTurn ? 1.6 : 1,
+          color: isTurn ? PRTheme.goldAccent : const Color(0xFF7B4E36),
+          width: isTurn ? 2 : 1,
         ),
       ),
       child: Column(
@@ -464,22 +478,28 @@ class _SideSeatColumn extends StatelessWidget {
         children: [
           Icon(
             seat.isBot ? Icons.smart_toy_outlined : Icons.person,
-            size: 16,
-            color: isTurn ? PRTheme.goldAccent : PRTheme.prRed,
+            size: 15,
+            color: isTurn ? PRTheme.goldAccent : const Color(0xFFF87171),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             seat.name.split(' ').first,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
+          for (var i = 0; i < seat.tileCount.clamp(0, 7); i++)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 3),
+              child: DominoBackMini(width: 22, height: 11),
+            ),
+          const SizedBox(height: 3),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(
-              color: Colors.black38,
+              color: Colors.black45,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -487,7 +507,7 @@ class _SideSeatColumn extends StatelessWidget {
               style: const TextStyle(
                 color: PRTheme.goldAccent,
                 fontWeight: FontWeight.w900,
-                fontSize: 12,
+                fontSize: 11,
               ),
             ),
           ),
@@ -515,10 +535,10 @@ class _SideChoiceBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: PRTheme.goldAccent.withValues(alpha: 0.18),
+        color: PRTheme.goldAccent.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: PRTheme.goldAccent),
       ),
@@ -577,11 +597,15 @@ class _PlayerHandDock extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C1C33),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF42281B), Color(0xFF28170F)],
+        ),
         border: Border(
           top: BorderSide(
-            color: isMyTurn ? PRTheme.goldAccent : Colors.white12,
-            width: isMyTurn ? 2 : 1,
+            color: isMyTurn ? PRTheme.goldAccent : const Color(0xFF7B4E36),
+            width: isMyTurn ? 2.5 : 1.5,
           ),
         ),
       ),
@@ -599,7 +623,7 @@ class _PlayerHandDock extends StatelessWidget {
               Text(
                 isMyTurn
                     ? (hasMoves
-                        ? '¡Tu turno! Toca una ficha resaltada'
+                        ? '¡Tu turno! Tira una ficha resaltada'
                         : 'No tienes ficha jugable')
                     : 'Turno de ${state.seats[state.currentTurnSeat].name}...',
                 style: TextStyle(
@@ -624,7 +648,7 @@ class _PlayerHandDock extends StatelessWidget {
               else
                 Text(
                   '${hand.length} fichas (${mySeat.handPips} pts)',
-                  style: const TextStyle(color: Colors.white54, fontSize: 11),
+                  style: const TextStyle(color: Colors.white60, fontSize: 11),
                 ),
             ],
           ),
@@ -731,7 +755,8 @@ class _HandResultOverlay extends StatelessWidget {
                     ? 'Empate a ${summary.teamAPipsLeft} pintas · Nadie suma'
                     : '${state.teamName(summary.winningTeam!)} ${iWon ? "(Tu equipo)" : ""} suma +${summary.totalAwardedToWinner} pts',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 14),
               Container(

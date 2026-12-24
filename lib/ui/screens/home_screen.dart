@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/game_controller.dart';
 import '../theme/pr_theme.dart';
-import '../widgets/domino_tile_widget.dart';
 import 'game_screen.dart';
 import 'local_lobby_screen.dart';
 import 'rules_config_sheet.dart';
@@ -89,14 +88,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                 children: [
                   _buildHeroBanner(),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
                   _buildNameInput(),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   _buildRulesCard(rules),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -152,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -192,83 +191,118 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeroBanner() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            PRTheme.prBlue.withValues(alpha: 0.35),
-            PRTheme.prNavy,
-            PRTheme.prRed.withValues(alpha: 0.28),
+            PRTheme.prBlue.withValues(alpha: 0.36),
+            PRTheme.woodDark,
+            PRTheme.prRed.withValues(alpha: 0.30),
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PRTheme.goldAccent.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: PRTheme.goldAccent.withValues(alpha: 0.55),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Image.asset(
+                'assets/images/logo_capicu_pr.png',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: PRTheme.goldAccent.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'ESTILO PUERTO RICO · DOBLE 6',
-                    style: TextStyle(
-                      color: PRTheme.goldAccent,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PRTheme.goldAccent.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'PUERTO RICO · DOBLE 6',
+                        style: TextStyle(
+                          color: PRTheme.goldAccent,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
                     ),
-                  ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: _ctrl.toggleMute,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          _ctrl.isMuted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
+                          size: 20,
+                          color: _ctrl.isMuted
+                              ? Colors.white38
+                              : PRTheme.goldAccent,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 const Text(
-                  'Dominó\nBoricua',
+                  '¡Capicú! PR',
                   style: TextStyle(
-                    fontSize: 32,
+                    fontSize: 28,
                     fontWeight: FontWeight.w900,
                     height: 1.05,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 const Text(
-                  'Capicú, Chuchazo, Pase Corrido y mesa local sin internet.',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                  'Dominó de Marquesina · Sonido real, mesa en cruz y juego local.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    height: 1.3,
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            children: [
-              Transform.rotate(
-                angle: -0.12,
-                child: const DominoTileWidget(
-                  firstValue: 6,
-                  secondValue: 6,
-                  unitSize: 30,
-                  highlighted: true,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Transform.rotate(
-                angle: 0.1,
-                child: const DominoTileWidget(
-                  firstValue: 0,
-                  secondValue: 0,
-                  isHorizontal: true,
-                  unitSize: 22,
-                ),
-              ),
-            ],
           ),
         ],
       ),
