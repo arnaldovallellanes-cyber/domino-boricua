@@ -1,0 +1,395 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../controllers/game_controller.dart';
+import '../theme/pr_theme.dart';
+import '../widgets/domino_tile_widget.dart';
+import 'game_screen.dart';
+import 'local_lobby_screen.dart';
+import 'rules_config_sheet.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.controller});
+
+  final GameController controller;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final TextEditingController _nameController;
+
+  GameController get _ctrl => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: _ctrl.playerName);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _syncName() {
+    _ctrl.setPlayerName(_nameController.text);
+  }
+
+  Future<void> _startSolo() async {
+    _syncName();
+    await _ctrl.startSoloMatch();
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => GameScreen(controller: _ctrl)),
+    );
+  }
+
+  void _openLobby(LocalLobbyRole role) {
+    _syncName();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LocalLobbyScreen(controller: _ctrl, role: role),
+      ),
+    );
+  }
+
+  void _openRules() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => RulesConfigSheet(
+        initialRules: _ctrl.rules,
+        onApply: _ctrl.setRules,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final rules = _ctrl.rules;
+
+        return Scaffold(
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF0C1F3E),
+                  Color(0xFF091426),
+                  Color(0xFF0D2820),
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                children: [
+                  _buildHeroBanner(),
+                  const SizedBox(height: 22),
+                  _buildNameInput(),
+                  const SizedBox(height: 14),
+                  _buildRulesCard(rules),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _startSolo,
+                      icon: const Icon(Icons.play_circle_filled_rounded,
+                          size: 24),
+                      label: const Text('Jugar Solo Offline (vs Bots)'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: Divider(color: Colors.white12)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            'MULTIJUGADOR LOCAL (ANDROID ↔ IPHONE)',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: Colors.white12)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _LocalActionCard(
+                          icon: Icons.wifi_tethering_rounded,
+                          title: 'Crear Mesa',
+                          subtitle: 'Anfitrión local',
+                          accent: PRTheme.prBlue,
+                          onTap: () => _openLobby(LocalLobbyRole.host),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _LocalActionCard(
+                          icon: Icons.group_add_rounded,
+                          title: 'Unirse a Mesa',
+                          subtitle: 'Wi-Fi / Hotspot',
+                          accent: PRTheme.prRed,
+                          onTap: () => _openLobby(LocalLobbyRole.join),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline_rounded,
+                            color: PRTheme.goldAccent, size: 20),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Juega sin internet conectando teléfonos Android e iPhone al mismo Wi-Fi o al Hotspot de un jugador. Si son 2 o 3 amigos, los bots llenan los asientos vacíos.',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeroBanner() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            PRTheme.prBlue.withValues(alpha: 0.35),
+            PRTheme.prNavy,
+            PRTheme.prRed.withValues(alpha: 0.28),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: PRTheme.goldAccent.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: PRTheme.goldAccent.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'ESTILO PUERTO RICO · DOBLE 6',
+                    style: TextStyle(
+                      color: PRTheme.goldAccent,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Dominó\nBoricua',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                    height: 1.05,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Capicú, Chuchazo, Pase Corrido y mesa local sin internet.',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            children: [
+              Transform.rotate(
+                angle: -0.12,
+                child: const DominoTileWidget(
+                  firstValue: 6,
+                  secondValue: 6,
+                  unitSize: 30,
+                  highlighted: true,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Transform.rotate(
+                angle: 0.1,
+                child: const DominoTileWidget(
+                  firstValue: 0,
+                  secondValue: 0,
+                  isHorizontal: true,
+                  unitSize: 22,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNameInput() {
+    return TextField(
+      controller: _nameController,
+      textCapitalization: TextCapitalization.words,
+      onChanged: _ctrl.setPlayerName,
+      decoration: InputDecoration(
+        labelText: 'Tu nombre en la mesa',
+        prefixIcon: const Icon(Icons.person_outline_rounded,
+            color: PRTheme.goldAccent),
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.06),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRulesCard(dynamic rules) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: _openRules,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: PRTheme.goldAccent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.tune_rounded,
+                  color: PRTheme.goldAccent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      rules.presetLabel as String,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Capicú +${rules.capicuBonus} · Chuchazo +${rules.chuchazoBonus} · Pase +${rules.paseCorridoBonus}',
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LocalActionCard extends StatelessWidget {
+  const _LocalActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: accent.withValues(alpha: 0.55)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: PRTheme.goldAccent, size: 28),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
